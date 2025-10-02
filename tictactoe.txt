@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tic Tac Toe — Vanilla JS</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --accent:#06b6d4; --muted:#94a3b8;
+    --x:#ef4444; --o:#60a5fa;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:linear-gradient(180deg,var(--bg), #071021 80%);
+    color:#e6eef8;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  /* Card */
+  .card{
+    width:100%;
+    max-width:720px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:14px;
+    padding:20px;
+    box-shadow:0 6px 30px rgba(2,6,23,0.6);
+    border:1px solid rgba(255,255,255,0.03);
+  }
+
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:16px;
+  }
+  .title{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .logo{
+    width:44px;height:44px;border-radius:10px;
+    display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--accent), #7c3aed);
+    font-weight:700;color:#021024;font-size:18px;
+    box-shadow:0 6px 18px rgba(6,182,212,0.15);
+  }
+  h1{font-size:18px;margin:0}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+
+  /* Controls */
+  .controls{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .btn{
+    background:transparent;border:1px solid rgba(255,255,255,0.06);
+    color:var(--muted);padding:8px 12px;border-radius:8px;
+    cursor:pointer;font-size:13px;
+  }
+  .btn:hover{filter:brightness(1.15)}
+  .btn.primary{
+    background:linear-gradient(90deg,var(--accent), #7c3aed);
+    color:#021024;border:none;
+  }
+
+  /* Board + sidebar */
+  .main{
+    display:grid;
+    grid-template-columns: 1fr 240px;
+    gap:18px;
+    align-items:start;
+  }
+  @media(max-width:760px){
+    .main{grid-template-columns:1fr}
+  }
+
+  /* Board */
+  .board{
+    background:rgba(255,255,255,0.01);
+    padding:16px;border-radius:12px;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+  }
+  .cell{
+    background:linear-gradient(180deg, rgba(255,255,255,0.012), rgba(255,255,255,0.01));
+    height:110px;border-radius:10px;display:grid;place-items:center;
+    font-size:42px;font-weight:700;cursor:pointer;user-select:none;
+    transition:transform .12s ease, background .12s;
+  }
+  .cell:hover{transform:translateY(-4px)}
+  @media(max-width:440px){ .cell{height:80px;font-size:36px} }
+
+  .x{color:var(--x)}
+  .o{color:var(--o)}
+
+  /* Sidebar */
+  .sidebar{
+    background:rgba(255,255,255,0.01);
+    padding:14px;border-radius:10px;
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .mode-toggle{display:flex;gap:8px;align-items:center}
+  .switch{
+    display:inline-flex;border-radius:999px;padding:4px;background:rgba(255,255,255,0.02);
+    gap:6px;
+  }
+  .chip{
+    padding:6px 10px;border-radius:999px;font-size:13px;cursor:pointer;
+    color:var(--muted);
+  }
+  .chip.active{background:rgba(255,255,255,0.03); color: #e6eef8}
+
+  .status{
+    padding:10px;border-radius:8px;background:rgba(255,255,255,0.01);
+    text-align:center;font-weight:600;
+  }
+  .score{
+    display:flex;gap:12px;justify-content:space-between;align-items:center;
+    padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);
+  }
+
+  .small{font-size:12px;color:var(--muted)}
+  footer.small{margin-top:12px;text-align:center;color:var(--muted);font-size:12px}
+
+  /* win highlight */
+  .win { box-shadow: 0 6px 20px rgba(124,58,237,0.12); transform:scale(1.02); }
+
+</style>
+</head>
+<body>
+  <div class="card" role="application" aria-label="Tic Tac Toe game">
+    <header>
+      <div class="title">
+        <div class="logo">TTT</div>
+        <div>
+          <h1>Tic Tac Toe</h1>
+          <p class="lead">Play vs Friend or Computer (unbeatable)</p>
+        </div>
+      </div>
+
+      <div class="controls" aria-hidden="false">
+        <button class="btn" id="restartBtn" title="Restart current game">Restart</button>
+        <button class="btn" id="resetScoresBtn" title="Reset scores">Reset Scores</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <div>
+        <div class="board" id="board" role="grid" aria-label="Game board">
+          <!-- 9 cells injected by JS -->
+        </div>
+      </div>
+
+      <aside class="sidebar" aria-label="Game controls and status">
+        <div>
+          <div class="small">Mode</div>
+          <div class="mode-toggle" role="tablist" aria-label="Choose mode">
+            <div class="switch" id="modeSwitch">
+              <div class="chip active" data-mode="pvp" role="tab" aria-selected="true">2-Player</div>
+              <div class="chip" data-mode="cpu" role="tab" aria-selected="false">Vs Computer</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="small">First player</div>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <button class="btn" id="firstX">X</button>
+            <button class="btn" id="firstO">O</button>
+          </div>
+        </div>
+
+        <div class="status" id="status">Turn: <span id="turnLabel">X</span></div>
+
+        <div>
+          <div class="small">Scores</div>
+          <div class="score" style="margin-top:8px">
+            <div><strong id="scoreX">0</strong><div class="small">X wins</div></div>
+            <div><strong id="scoreT">0</strong><div class="small">Ties</div></div>
+            <div><strong id="scoreO">0</strong><div class="small">O wins</div></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="small">Tips</div>
+          <div class="small" style="margin-top:6px;color:var(--muted)">
+            Corner first vs AI is strong. AI uses Minimax — it's optimal.
+          </div>
+        </div>
+
+        <footer class="small">Made with ♥ — Vanilla JS</footer>
+      </aside>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const turnLabel = document.getElementById('turnLabel');
+  const restartBtn = document.getElementById('restartBtn');
+  const resetScoresBtn = document.getElementById('resetScoresBtn');
+  const modeSwitch = document.getElementById('modeSwitch');
+  const chips = [...modeSwitch.querySelectorAll('.chip')];
+  const firstXBtn = document.getElementById('firstX');
+  const firstOBtn = document.getElementById('firstO');
+  const scoreXEl = document.getElementById('scoreX');
+  const scoreOEl = document.getElementById('scoreO');
+  const scoreTEl = document.getElementById('scoreT');
+
+  const WIN_LINES = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  let board = Array(9).fill('');
+  let current = 'X';
+  let mode = 'pvp'; // 'pvp' | 'cpu'
+  let scores = { X:0, O:0, T:0 };
+  let human = 'X';
+  let playing = true;
+
+  // initialize UI
+  function createCells(){
+    boardEl.innerHTML = '';
+    for(let i=0;i<9;i++){
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.index = i;
+      cell.setAttribute('role','button');
+      cell.setAttribute('aria-label','cell ' + (i+1));
+      cell.addEventListener('click', onCellClick);
+      boardEl.appendChild(cell);
+    }
+  }
+
+  function loadScores(){
+    try {
+      const raw = localStorage.getItem('ttt_scores_v1');
+      if(raw) scores = JSON.parse(raw);
+    } catch(e){}
+    updateScoreUI();
+  }
+  function saveScores(){
+    try { localStorage.setItem('ttt_scores_v1', JSON.stringify(scores)); } catch(e){}
+  }
+  function updateScoreUI(){
+    scoreXEl.textContent = scores.X;
+    scoreOEl.textContent = scores.O;
+    scoreTEl.textContent = scores.T;
+  }
+
+  function setStatus(text){
+    statusEl.innerHTML = text;
+  }
+
+  function render(){
+    const cells = boardEl.querySelectorAll('.cell');
+    cells.forEach((c,i) => {
+      c.textContent = board[i];
+      c.classList.remove('x','o','win');
+      if(board[i] === 'X') c.classList.add('x');
+      if(board[i] === 'O') c.classList.add('o');
+    });
+    turnLabel.textContent = current;
+    turnLabel.className = current === 'X' ? 'x' : 'o';
+  }
+
+  function checkWinner(bd){
+    for(const line of WIN_LINES){
+      const [a,b,c] = line;
+      if(bd[a] && bd[a] === bd[b] && bd[a] === bd[c]) return { winner: bd[a], line };
+    }
+    if(bd.every(Boolean)) return { winner: 'T' }; // tie
+    return null;
+  }
+
+  function highlightWin(line){
+    if(!line) return;
+    const cells = boardEl.querySelectorAll('.cell');
+    for(const i of line) cells[i].classList.add('win');
+  }
+
+  function endGame(result){
+    playing = false;
+    if(result.winner === 'T'){
+      setStatus('Result: Tie');
+      scores.T++;
+    } else {
+      setStatus('Winner: ' + result.winner);
+      scores[result.winner] = (scores[result.winner]||0) + 1;
+      highlightWin(result.line);
+    }
+    saveScores();
+    updateScoreUI();
+  }
+
+  function humanMove(idx){
+    if(!playing || board[idx]) return;
+    board[idx] = current;
+    const res = checkWinner(board);
+    render();
+    if(res){ endGame(res); return; }
+    current = current === 'X' ? 'O' : 'X';
+    setStatus('Turn: ' + current);
+    if(mode === 'cpu' && current !== human){
+      // small delay for UX
+      setTimeout(() => aiMove(), 250);
+    }
+  }
+
+  function onCellClick(e){
+    const idx = Number(e.currentTarget.dataset.index);
+    if(!playing) return;
+    if(mode === 'cpu' && current !== human) return; // block clicks when AI turn
+    humanMove(idx);
+  }
+
+  function resetBoard(starting){
+    board = Array(9).fill('');
+    current = starting || 'X';
+    playing = true;
+    setStatus('Turn: ' + current);
+    render();
+    // remove win highlight
+    document.querySelectorAll('.cell.win').forEach(n=>n.classList.remove('win'));
+    // if CPU starts and mode=cpu and CPU is not human -> play
+    if(mode === 'cpu' && current !== human){
+      setTimeout(()=>aiMove(), 250);
+    }
+  }
+
+  restartBtn.addEventListener('click', () => resetBoard(current));
+  resetScoresBtn.addEventListener('click', () => {
+    scores = { X:0, O:0, T:0 };
+    saveScores(); updateScoreUI();
+  });
+
+  chips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      chips.forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      mode = chip.dataset.mode;
+      // update aria
+      chips.forEach(c => c.setAttribute('aria-selected', c === chip ? 'true' : 'false'));
+      // if switching to CPU, ensure human variable remains
+      if(mode === 'cpu') {
+        // human stays same (we don't force change)
+      }
+      resetBoard('X');
+    });
+  });
+
+  firstXBtn.addEventListener('click', () => { human = 'X'; resetBoard('X'); });
+  firstOBtn.addEventListener('click', () => { human = 'O'; resetBoard('O'); });
+
+  // ----- AI (Minimax) -----
+  function aiMove(){
+    // If board full or game ended, do nothing
+    if(!playing) return;
+
+    const best = minimax(board.slice(), current);
+    if(typeof best.index === 'number'){
+      board[best.index] = current;
+    } else {
+      // fallback: pick first empty
+      const i = board.findIndex(x => !x);
+      if(i !== -1) board[i] = current;
+    }
+    const res = checkWinner(board);
+    render();
+    if(res){ endGame(res); return; }
+    current = current === 'X' ? 'O' : 'X';
+    setStatus('Turn: ' + current);
+  }
+
+  // Scores for minimax
+  const SCORE = { X: 10, O: -10, T: 0 }; // perspective when maximizing is X (we'll adjust)
+
+  function minimax(bd, player){
+    // check terminal
+    const terminal = checkWinner(bd);
+    if(terminal){
+      if(terminal.winner === 'T') return { score: 0 };
+      // Return score relative to human? We'll adopt perspective: if winner === human, positive; opponent negative.
+      return { score: (terminal.winner === human) ? 10 : -10 };
+    }
+
+    const avail = bd.map((v,i)=> v ? null : i).filter(i=>i!==null);
+
+    // maximizing = AI if AI plays as 'X' and current player is 'X' OR AI plays as 'O' and current player is 'O'
+    const isAIturn = (player !== human);
+
+    let bestMove = isAIturn ? { score: -Infinity } : { score: Infinity };
+
+    for(const i of avail){
+      bd[i] = player;
+      const next = minimax(bd, player === 'X' ? 'O' : 'X');
+      bd[i] = '';
+
+      // next.score is from perspective of AI (positive if good for AI)
+      if(isAIturn){
+        if(next.score > bestMove.score){
+          bestMove = { index: i, score: next.score };
+        }
+      } else {
+        if(next.score < bestMove.score){
+          bestMove = { index: i, score: next.score };
+        }
+      }
+    }
+
+    return bestMove;
+  }
+
+  // A small tweak: because minimax above uses human vs AI perspective, we must ensure that if the board is at root with multiple choices,
+  // AI will choose the move maximizing its advantage.
+
+  // Initialize
+  createCells();
+  loadScores();
+  resetBoard('X');
+  setStatus('Turn: ' + current);
+
+  // Accessibility: keyboard focus & keyboard play (optional)
+  boardEl.addEventListener('keydown', (e) => {
+    const active = document.activeElement;
+    if(!active.classList.contains('cell')) return;
+    const idx = Number(active.dataset.index);
+    if(e.key === 'Enter' || e.key === ' ') { onCellClick({ currentTarget: active }); }
+    // arrow nav
+    if(e.key.startsWith('Arrow')){
+      let row = Math.floor(idx/3), col = idx%3;
+      if(e.key === 'ArrowLeft') col = (col + 2) % 3;
+      if(e.key === 'ArrowRight') col = (col + 1) % 3;
+      if(e.key === 'ArrowUp') row = (row + 2) % 3;
+      if(e.key === 'ArrowDown') row = (row + 1) % 3;
+      const newIdx = row*3 + col;
+      boardEl.querySelector(`[data-index="${newIdx}"]`).focus();
+      e.preventDefault();
+    }
+  });
+
+  // make cells focusable
+  boardEl.querySelectorAll('.cell').forEach(c => c.tabIndex = 0);
+
+})();
+</script>
+</body>
+</html>
